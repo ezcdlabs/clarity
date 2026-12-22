@@ -89,7 +89,7 @@ func New(opts Options) (*Source, error) {
 // materialises its remote-tracking ref. Best-effort, because offline with
 // local refs in place is also watchable.
 func (s *Source) Validate(context.Context) error {
-	_, _ = fetchAll(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
+	_ = fetchAll(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
 	if _, _, err := gitlog.Walk(s.opts.RepoPath, s.opts.Branch, 1); err != nil {
 		return err
 	}
@@ -160,11 +160,8 @@ func (s *Source) Watch(ctx context.Context) <-chan core.Snapshot {
 // fetchForWatch fetches everything a snapshot is built from and describes
 // what stopped it, or returns "" when nothing did.
 func (s *Source) fetchForWatch() string {
-	branchErr, eventsErr := fetchAll(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
-	if branchErr != nil {
-		return fetchfail.Describe(s.opts.Remote, branchErr)
-	}
-	return fetchfail.Describe(s.opts.Remote, eventsErr)
+	return fetchfail.Describe(s.opts.Remote,
+		fetchAll(s.opts.RepoPath, s.opts.Remote, s.opts.Branch))
 }
 
 func (s *Source) emit(ctx context.Context, out chan<- core.Snapshot, failure string) bool {
@@ -187,18 +184,19 @@ func (s *Source) emit(ctx context.Context, out chan<- core.Snapshot, failure str
 // `git fetch` with multiple refspecs aborts the whole command if any one
 // of them is missing on the remote (common until the first event is reported).
 //
-// The two failures come back separately because callers weigh them
-// differently: Watch reports either, Once only fails on the branch.
-func fetchAll(repoPath, remote, branch string) (branchErr, eventsErr error) {
+// Either failure is an error: a snapshot is only current if both arrived, and
+// old events on a fresh branch can show a broken trunk as green. A remote with
+// no events ref yet is not a failure.
+func fetchAll(repoPath, remote, branch string) error {
 	if err := runFetch(repoPath, remote,
 		"+refs/heads/"+branch+":refs/remotes/"+remote+"/"+branch); err != nil {
-		return fmt.Errorf("fetch branch: %w", err), nil
+		return fmt.Errorf("fetch branch: %w", err)
 	}
 	// Via clarityrefs rather than runFetch: the events ref is read back
 	// through go-git, so it has to arrive with its blobs even when the working
 	// copy is a partial clone. The branch fetch above has no such requirement
 	// — only commit metadata is read from it, never file contents.
-	return nil, clarityrefs.FetchEventsRef(repoPath, remote)
+	return clarityrefs.FetchEventsRef(repoPath, remote)
 }
 
 func runFetch(repoPath, remote, refspec string) error {
@@ -261,7 +259,7 @@ func refsEqual(a, b map[string]string) bool {
 // on stale refs, and reporting green because the fetch that would have found
 // the breakage never ran.
 func (s *Source) Once() (core.Snapshot, error) {
-	if err, _ := fetchAll(s.opts.RepoPath, s.opts.Remote, s.opts.Branch); err != nil {
+	if err := fetchAll(s.opts.RepoPath, s.opts.Remote, s.opts.Branch); err != nil {
 		return core.Snapshot{}, err
 	}
 	snap, err := BuildSnapshot(s.opts.RepoPath, s.opts.Branch, s.opts.Limit)

@@ -189,8 +189,8 @@ func FromSource(ctx context.Context, src core.Source, branch string, now time.Ti
 // could not.
 //
 // It is what check wants and what core.Source deliberately is not. Source.Watch
-// swallows its read and fetch errors so a watcher that loses the network keeps
-// showing the last state it knew instead of blanking the view — the right call
+// only marks its snapshot when a fetch fails, so a watcher that loses the network
+// keeps showing the last state it knew instead of blanking the view — the right call
 // for a dashboard, and the wrong one for a push gate, where it means answering
 // from stale refs and calling it green.
 type TrunkReader interface {

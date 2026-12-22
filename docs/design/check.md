@@ -104,7 +104,10 @@ because the fetch that would have found the breakage never ran. That is the one
 behaviour that would make the command worse than not having it. So `check` reads
 through a one-shot instead (`refsource.Once`, behind a narrow `TrunkReader` port),
 which returns the error the watcher only displays. The requirements genuinely differ:
-a dashboard should degrade and say so, and a gate must not answer at all.
+a dashboard should degrade and say so, and a gate must not answer at all. The
+branch and the events ref are fetched separately, and either one failing means
+"could not tell": a current branch with old events can still show a broken trunk as
+green.
 
 ## The message is the feature
 

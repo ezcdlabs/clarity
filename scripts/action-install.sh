@@ -122,7 +122,16 @@ if [ ! -x "$INSTALL_DIR/$BINARY" ]; then
     curl -fsSL --retry 3 -o "$TMPDIR/$ARCHIVE" "$URL"
     case "$EXT" in
         tar.gz) tar -xzf "$TMPDIR/$ARCHIVE" -C "$INSTALL_DIR" ;;
-        zip)    unzip -qo "$TMPDIR/$ARCHIVE" -d "$INSTALL_DIR" ;;
+        zip)
+            # GitHub's Windows image no longer has unzip. Windows' own tar.exe
+            # reads zips, but it has to be named by path: a bare `tar` in Git
+            # Bash is GNU tar, which does not.
+            if command -v unzip >/dev/null 2>&1; then
+                unzip -qo "$TMPDIR/$ARCHIVE" -d "$INSTALL_DIR"
+            else
+                "${SYSTEMROOT:-C:/Windows}/System32/tar.exe" -xf "$TMPDIR/$ARCHIVE" -C "$INSTALL_DIR"
+            fi
+            ;;
     esac
 fi
 

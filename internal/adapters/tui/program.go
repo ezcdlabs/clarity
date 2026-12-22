@@ -413,7 +413,9 @@ func (m Model) View() tea.View {
 	var b strings.Builder
 	header, _ := renderHeader(m.view, m.selectedFlow, m.width, m.chrome(), m.terminalBackground(), spinnerFrame(m.spinnerIdx))
 	b.WriteString(header)
-	b.WriteString("\n\n")
+	b.WriteString("\n")
+	b.WriteString(renderDegradedReason(m.view.Snapshot.Degraded, m.width))
+	b.WriteString("\n")
 	b.WriteString(m.viewport.View())
 	v := tea.NewView(b.String())
 	// AltScreen replaces the v1 `tea.WithAltScreen` program option — v2 made
@@ -429,6 +431,20 @@ func (m Model) View() tea.View {
 		v.MouseMode = tea.MouseModeCellMotion
 	}
 	return v
+}
+
+// renderDegradedReason fills the row under the header with why the source is
+// degraded. That row is otherwise a spacer, so a warning coming or going
+// never moves the body or changes headerHeight. Clipped to one line.
+func renderDegradedReason(reason string, width int) string {
+	if reason == "" {
+		return ""
+	}
+	line := "  " + strings.Join(strings.Fields(reason), " ")
+	if width > 0 {
+		line = ansi.Truncate(line, width, "…")
+	}
+	return lipgloss.NewStyle().Foreground(colorYellow()).Render(line)
 }
 
 // renderHeader builds the top line: repo name (bold) + build/deploy status

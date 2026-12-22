@@ -103,7 +103,11 @@ func (c *CachedLens) readStale() (View, bool) {
 // writeFresh persists the given Snapshot to the cache. Errors are
 // swallowed — failing to keep the cache warm shouldn't break the live
 // pipeline, and the next fresh emit will overwrite anyway.
+//
+// Degraded is left out: it describes this run's source, and replaying it at
+// the next startup would report a failure nobody has checked for yet.
 func (c *CachedLens) writeFresh(snap Snapshot) {
+	snap.Degraded = ""
 	data, err := json.Marshal(snap)
 	if err != nil {
 		return

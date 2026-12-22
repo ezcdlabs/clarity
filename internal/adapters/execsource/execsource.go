@@ -39,6 +39,7 @@ import (
 	"github.com/ezcdlabs/clarity/internal/clock"
 	"github.com/ezcdlabs/clarity/internal/config"
 	"github.com/ezcdlabs/clarity/internal/core"
+	"github.com/ezcdlabs/clarity/internal/fetchfail"
 	"github.com/ezcdlabs/clarity/internal/gitenv"
 	"github.com/ezcdlabs/clarity/internal/gitlog"
 	"github.com/ezcdlabs/clarity/internal/trust"
@@ -126,9 +127,9 @@ func (s *Source) Watch(ctx context.Context) <-chan core.Snapshot {
 	go func() {
 		defer close(out)
 
-		_ = fetchBranch(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
+		remoteErr := fetchBranch(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
 		lastTip, _ := branchTip(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
-		if !s.emit(ctx, out) {
+		if !s.emit(ctx, out, remoteErr) {
 			return
 		}
 		for {
@@ -137,11 +138,15 @@ func (s *Source) Watch(ctx context.Context) <-chan core.Snapshot {
 				return
 			case <-s.opts.Clock.After(s.opts.Interval):
 			}
-			if tip, err := branchTip(s.opts.RepoPath, s.opts.Remote, s.opts.Branch); err == nil && tip != lastTip {
-				_ = fetchBranch(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
+			tip, err := branchTip(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
+			switch {
+			case err != nil:
+				remoteErr = err
+			case tip != lastTip || remoteErr != nil:
+				remoteErr = fetchBranch(s.opts.RepoPath, s.opts.Remote, s.opts.Branch)
 				lastTip = tip
 			}
-			if !s.emit(ctx, out) {
+			if !s.emit(ctx, out, remoteErr) {
 				return
 			}
 		}
@@ -154,10 +159,16 @@ func (s *Source) Watch(ctx context.Context) <-chan core.Snapshot {
 // state exists the commits still render — all "before CI" — under the
 // same marker, which beats a blank screen and cannot be mistaken for a
 // healthy empty repo.
-func (s *Source) emit(ctx context.Context, out chan<- core.Snapshot) bool {
+//
+// remoteErr is the branch's own fetch failure. The helper's failure outranks
+// it, but a healthy helper does not hide it: its events are then annotating
+// commits that may be out of date.
+func (s *Source) emit(ctx context.Context, out chan<- core.Snapshot, remoteErr error) bool {
 	snap, err := s.snapshot(ctx)
 	if err == nil {
-		s.lastGood = &snap
+		good := snap
+		s.lastGood = &good
+		snap.Degraded = fetchfail.Describe(s.opts.Remote, remoteErr)
 	} else {
 		if s.lastGood != nil {
 			snap = *s.lastGood
@@ -296,13 +307,13 @@ func excerpt(s string) string {
 	return s[:max] + "…"
 }
 
-// fetchBranch updates the remote-tracking branch. Best-effort callers
-// ignore the error; Once propagates it.
+// fetchBranch updates the remote-tracking branch. Watch marks its snapshots
+// with the error; Once propagates it.
 func fetchBranch(repoPath, remote, branch string) error {
 	cmd := exec.Command("git", "fetch", remote,
 		"+refs/heads/"+branch+":refs/remotes/"+remote+"/"+branch)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("fetch %s: %w\n%s", branch, err, gitenv.Redact(string(out)))
@@ -315,10 +326,12 @@ func fetchBranch(repoPath, remote, branch string) error {
 func branchTip(repoPath, remote, branch string) (string, error) {
 	cmd := exec.Command("git", "ls-remote", remote, "refs/heads/"+branch)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("ls-remote: %w\n%s", err, gitenv.Redact(stderr.String()))
 	}
 	return strings.TrimSpace(string(out)), nil
 }

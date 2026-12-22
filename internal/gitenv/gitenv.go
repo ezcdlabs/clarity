@@ -28,7 +28,7 @@ var localeVars = map[string]bool{
 // plus GIT_TERMINAL_PROMPT=0 to prevent git from blocking on credential
 // prompts, and a C message locale.
 //
-// Use this as cmd.Env for any exec.Cmd that calls git, to avoid inheriting
+// Apply sets this on every exec.Cmd that calls git, to avoid inheriting
 // GIT_DIR and friends when clarity is itself invoked as a git subcommand.
 //
 // The locale is pinned because clarity classifies several git outcomes by

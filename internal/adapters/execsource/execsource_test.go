@@ -323,3 +323,44 @@ func TestValidate_FailsLoudlyBeforeAnyFirstState(t *testing.T) {
 		t.Errorf("Validate error should carry the helper's stderr: %v", err)
 	}
 }
+
+// TestWatch_UnreachableRemoteIsMarkedDegraded: the helper can be healthy
+// while the branch it annotates goes stale, so a remote that cannot be read
+// is said out loud even though the helper's events are current.
+func TestWatch_UnreachableRemoteIsMarkedDegraded(t *testing.T) {
+	remote := gittest.NewRemote(t)
+	seedCommits(t, remote, 1)
+	clone := remote.NewClone(t)
+	src, err := execsource.New(execsource.Options{
+		RepoPath: clone.Path,
+		Branch:   "main",
+		Argv:     []string{helperScript(t, "cat >/dev/null\n")},
+		Interval: 20 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	snaps := src.Watch(ctx)
+	if first := <-snaps; first.Degraded != "" {
+		t.Fatalf("first snapshot degraded: %q", first.Degraded)
+	}
+
+	gittest.SetRemoteURL(t, clone.Path, "origin", filepath.Join(t.TempDir(), "gone"))
+	for snap := range snaps {
+		if snap.Degraded != "" {
+			if !strings.Contains(snap.Degraded, "can't reach origin") {
+				t.Errorf("Degraded = %q, want it to name the unreachable remote", snap.Degraded)
+			}
+			break
+		}
+	}
+	gittest.SetRemoteURL(t, clone.Path, "origin", remote.URL())
+	for snap := range snaps {
+		if snap.Degraded == "" {
+			return
+		}
+	}
+	t.Fatal("the source never went degraded and recovered with the remote")
+}

@@ -483,7 +483,7 @@ func runGitFetch(repoPath, flag, remote, refspec string) (string, error) {
 
 	cmd := exec.Command("git", args...)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -500,7 +500,7 @@ func isUnknownOption(out string) bool {
 func remoteURL(repoPath, remote string) string {
 	cmd := exec.Command("git", "remote", "get-url", remote)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return ""
@@ -522,7 +522,7 @@ func pushEventsRef(repoPath, remote string) error {
 	// event.
 	cmd := exec.Command("git", append(noAutoGC, "push", "--no-verify", remote, EventsRef+":"+EventsRef)...)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%w\n%s", err, gitenv.Redact(string(out)))

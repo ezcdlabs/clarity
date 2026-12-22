@@ -35,9 +35,8 @@ type Snapshot struct {
 	Limit int
 	// Degraded, when non-empty, says the source that produced this
 	// snapshot is currently failing and the data is its last good read —
-	// one line of reason, helper stderr included. Set by source adapters
-	// whose backend can fail independently of the repository (the exec
-	// source); the events-ref source never sets it. Renderers surface it
+	// one line of reason. Set by the exec source when its helper fails, and
+	// by both sources when the remote cannot be read. Renderers surface it
 	// rather than hide it: a dashboard quietly showing old data is the
 	// silent-watcher failure this field exists to end.
 	Degraded string

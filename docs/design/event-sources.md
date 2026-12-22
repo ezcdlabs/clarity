@@ -41,7 +41,10 @@ Exit 0 means the output is complete. A non-zero exit, a timeout
 the dashboard keeps the **last good snapshot, visibly marked** — `⚠
 source degraded` in the TUI header, a `source degraded: …` line in plain
 output, helper stderr included — instead of the silent watcher it would
-otherwise be. Helper events then flow through the same snapshot, lens and
+otherwise be. An unreadable git remote is marked the same way, for this
+source and the events ref alike: a healthy helper may be annotating
+commits that are out of date. The TUI prints the reason on the row under
+its header. Helper events then flow through the same snapshot, lens and
 renderers as ref events; no code path downstream distinguishes the two.
 
 **The command never runs without this clone's human approving it.** The

@@ -398,6 +398,10 @@ func startDashboard(ctx context.Context, opts rootOptions, repoPath string, star
 		}
 	}
 
+	// Before the first git call: from here on the screen belongs to the TUI,
+	// and an ssh passphrase prompt would draw over it.
+	gitenv.SetDetached(true)
+
 	send(tui.StartupPhaseMsg("reading clarity config (.clarity on the trunk)"))
 	cfg, err := loadConfig(repoPath)
 	if err != nil {
@@ -1056,7 +1060,7 @@ func parseReportArgs(args []string) (report.Options, error) {
 
 func repoRoot() (string, error) {
 	cmd := exec.Command("git", "rev-parse", "--show-toplevel")
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err

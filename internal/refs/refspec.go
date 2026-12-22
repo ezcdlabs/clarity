@@ -46,7 +46,7 @@ func EnsureClarityFetchRefspec(repoPath, remote string) error {
 func remoteHasEventsRef(repoPath, remote string) bool {
 	cmd := exec.Command("git", "ls-remote", remote, "refs/clarity/events")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return false
@@ -59,7 +59,7 @@ func remoteHasEventsRef(repoPath, remote string) bool {
 func gitConfigGetAll(repoPath, key string) ([]string, error) {
 	cmd := exec.Command("git", "config", "--get-all", key)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 1 {

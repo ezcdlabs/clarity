@@ -58,7 +58,7 @@ func FetchTrunkTip(repoPath, remote, branch string) error {
 	refspec := "+refs/heads/" + branch + ":refs/remotes/" + remote + "/" + branch
 	cmd := exec.Command("git", append(noAutoGC, "fetch", "--depth=1", remote, refspec)...)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("fetch %s from %s: %w\n%s", branch, remote, err,
@@ -76,7 +76,7 @@ func readRefPath(repoPath, ref, path string) ([]byte, bool, error) {
 	// documents (a ref present but unreadable) cannot hide here.
 	probe := exec.Command("git", "rev-parse", "--verify", "--quiet", ref+":"+path)
 	probe.Dir = repoPath
-	probe.Env = gitenv.Clean()
+	gitenv.Apply(probe)
 	out, err := probe.Output()
 	if err != nil {
 		return nil, false, nil
@@ -88,7 +88,7 @@ func readRefPath(repoPath, ref, path string) ([]byte, bool, error) {
 
 	cmd := exec.Command("git", "cat-file", "blob", blob)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	data, err := cmd.Output()

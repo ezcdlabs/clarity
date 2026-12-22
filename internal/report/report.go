@@ -303,7 +303,7 @@ func resolveSHA(repoPath string) (string, error) {
 	}
 	cmd := exec.Command("git", "rev-parse", "HEAD")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse HEAD: %w", err)

@@ -96,15 +96,15 @@ exit 0 carrying two meanings; a `--strict` mode separating them waits until some
 caller needs it, because today's caller is a human or an agent reading stderr.
 
 **Knowing that it failed is not free, and reusing the wrong port hides it.**
-`core.Source` swallows its fetch and read errors on purpose: a watcher that loses
-the network should keep rendering the last state it knew rather than blank the view.
-Borrowing that policy here would have had `check` answer from whatever stale
+`core.Source` does not fail on fetch errors, on purpose: a watcher that loses the
+network should keep rendering the last state it knew, marked degraded, rather than
+blank the view. Borrowing that policy here would have had `check` answer from whatever stale
 remote-tracking refs the clone happened to hold — and report *green*, silently,
 because the fetch that would have found the breakage never ran. That is the one
 behaviour that would make the command worse than not having it. So `check` reads
 through a one-shot instead (`refsource.Once`, behind a narrow `TrunkReader` port),
-which returns the error the watcher discards. The requirements genuinely differ:
-a dashboard should degrade quietly, and a gate must not.
+which returns the error the watcher only displays. The requirements genuinely differ:
+a dashboard should degrade and say so, and a gate must not answer at all.
 
 ## The message is the feature
 

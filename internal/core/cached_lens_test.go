@@ -153,3 +153,29 @@ func readView(t *testing.T, ch <-chan core.View) core.View {
 		return core.View{}
 	}
 }
+
+// TestCachedLens_DoesNotCacheTheFailure: a fetch failure describes the run it
+// happened in. Replaying it at the next startup would report a problem nobody
+// has checked for yet.
+func TestCachedLens_DoesNotCacheTheFailure(t *testing.T) {
+	cf := cache.New(filepath.Join(t.TempDir(), "snapshot.json.gz"))
+
+	ctx, cancel := context.WithCancel(context.Background())
+	inner := newFakeViewProducer()
+	inner.emit(core.View{Snapshot: core.Snapshot{RepoName: "app", Degraded: "can't reach origin"}})
+	live := readView(t, core.NewCachedLens(inner, cf, core.DefaultLeadTimeMode, nil).Views(ctx))
+	cancel()
+	if live.Snapshot.Degraded == "" {
+		t.Error("the live view lost its warning")
+	}
+
+	ctx, cancel = context.WithCancel(context.Background())
+	defer cancel()
+	replayed := readView(t, core.NewCachedLens(newFakeViewProducer(), cf, core.DefaultLeadTimeMode, nil).Views(ctx))
+	if !replayed.Stale || replayed.Snapshot.RepoName != "app" {
+		t.Fatalf("expected the cached view, got %+v", replayed)
+	}
+	if replayed.Snapshot.Degraded != "" {
+		t.Errorf("the cache replayed an old failure: %q", replayed.Snapshot.Degraded)
+	}
+}

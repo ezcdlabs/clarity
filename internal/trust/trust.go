@@ -95,7 +95,7 @@ func Display(argv []string) string {
 func localConfig(repoPath, key string) (string, bool, error) {
 	cmd := exec.Command("git", "config", "--local", "--get", key)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 1 {
@@ -109,7 +109,7 @@ func localConfig(repoPath, key string) (string, bool, error) {
 func setLocalConfig(repoPath, key, value string) error {
 	cmd := exec.Command("git", "config", "--local", key, value)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("write %s: %w\n%s", key, err, gitenv.Redact(string(out)))
 	}

@@ -103,7 +103,7 @@ func logRecords(repoPath, ref string, max int) ([]string, error) {
 	cmd := exec.Command("git", "log", "-z",
 		"--format=%H%n%an%n%aI%n%s", "-n", strconv.Itoa(max), ref)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -169,7 +169,7 @@ func DetectTrunk(repoPath string) string {
 func RemoteDefaultBranch(repoPath string) string {
 	cmd := exec.Command("git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return ""
@@ -198,7 +198,7 @@ func resolveBranch(repoPath, branch string) (string, error) {
 func refExists(repoPath, ref string) bool {
 	cmd := exec.Command("git", "rev-parse", "--verify", "--quiet", ref+"^{commit}")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	return err == nil && strings.TrimSpace(string(out)) != ""
 }

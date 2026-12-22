@@ -121,7 +121,7 @@ func resolveRef(repoPath, ref string) (plumbing.Hash, bool, error) {
 	// Without --quiet, so a ref that cannot be resolved is an error.
 	cmd := exec.Command("git", "rev-parse", "--verify", ref+"^{commit}")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -147,7 +147,7 @@ func resolveRef(repoPath, ref string) (plumbing.Hash, bool, error) {
 func refExists(repoPath, ref string) (bool, error) {
 	cmd := exec.Command("git", "show-ref", "--verify", "--quiet", ref)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		return true, nil
@@ -168,7 +168,7 @@ func refExists(repoPath, ref string) (bool, error) {
 func listTree(repoPath, ref string) (paths []string, hashes []string, err error) {
 	cmd := exec.Command("git", "ls-tree", "-r", "-z", ref)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -208,7 +208,7 @@ func listTree(repoPath, ref string) (paths []string, hashes []string, err error)
 func catFileBatch(repoPath string, hashes []string) ([][]byte, error) {
 	cmd := exec.Command("git", "cat-file", "--batch")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -293,7 +293,7 @@ func readBatch(r *bufio.Reader, want int) ([][]byte, error) {
 func commitTree(repoPath string, commit plumbing.Hash) (plumbing.Hash, bool) {
 	cmd := exec.Command("git", "rev-parse", "--verify", "--quiet", commit.String()+"^{tree}")
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return plumbing.ZeroHash, false

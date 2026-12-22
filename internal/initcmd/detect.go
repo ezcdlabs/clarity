@@ -31,7 +31,7 @@ func DetectTrunk(repoPath string) string {
 func gitShortRef(repoPath, ref string) string {
 	cmd := exec.Command("git", "symbolic-ref", "--short", ref)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return ""

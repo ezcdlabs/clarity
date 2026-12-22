@@ -165,7 +165,7 @@ func WriteConfigFile(repoPath, remote string, data []byte, message string) error
 func pushRef(repoPath, remote, ref string) error {
 	cmd := exec.Command("git", append(noAutoGC, "push", "--no-verify", remote, ref+":"+ref)...)
 	cmd.Dir = repoPath
-	cmd.Env = gitenv.Clean()
+	gitenv.Apply(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%w\n%s", err, gitenv.Redact(string(out)))

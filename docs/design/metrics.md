@@ -172,7 +172,7 @@ The concern that grey would collide with the chrome — the axis and labels are 
 
 The box plot stays a box plot down to about 10 columns. Precision degrades, but which weeks are better or worse remains readable, which is what the view is for. Two things shed before the plot does:
 
-- **Axis ticks**, which collide first — intermediate labels drop, leaving the ends.
+- **Axis ticks** need at least one rule cell between labels. Intermediate labels drop first. If the two ends would touch, the zero drops too, keeping the maximum and its `+` when clamped.
 - **The empty-week note**, `· no deploys`, which becomes `·`.
 
 An earlier design fell back to text (`3h 18m (2h 08m–5h 55m)`) below a width threshold. It reads well and is more precise, but it is not scannable down a column, and scanning is the point.

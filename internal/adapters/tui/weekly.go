@@ -345,13 +345,8 @@ func barLength(n, max, w int) int {
 	return filled
 }
 
-// weeklyAxis labels the shared scale at quarters, shedding intermediate ticks
-// before they collide — the same degradation order the week stats use.
+// weeklyAxis labels the shared scale at quarters where space permits.
 func weeklyAxis(axis core.LeadAxis, w, width int) string {
-	type tick struct {
-		at    int
-		label string
-	}
 	fractions := []float64{0, 0.25, 0.5, 0.75, 1}
 	if w < 26 {
 		fractions = []float64{0, 0.5, 1}
@@ -364,7 +359,11 @@ func weeklyAxis(axis core.LeadAxis, w, width int) string {
 	for i := range cells {
 		cells[i] = "─"
 	}
-	for _, f := range fractions {
+	// Work back from the maximum so its clamp marker survives. Keep one
+	// rule cell between labels, even if that means dropping the zero.
+	next := w + 1
+	for i := len(fractions) - 1; i >= 0; i-- {
+		f := fractions[i]
 		d := time.Duration(float64(axis.Max) * f)
 		label := core.FormatAxisTick(d)
 		if f == 1 && axis.Clamped {
@@ -374,6 +373,10 @@ func weeklyAxis(axis core.LeadAxis, w, width int) string {
 		if at+len(label) > w {
 			at = w - len(label) // right-align the last tick rather than clip it
 		}
+		if at+len(label) >= next {
+			continue
+		}
+		next = at
 		for j, r := range label {
 			if at+j >= 0 && at+j < w {
 				cells[at+j] = string(r)

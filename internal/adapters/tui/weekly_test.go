@@ -430,6 +430,28 @@ func TestRenderWeekly_ClampArrowKeepsTheMedian(t *testing.T) {
 	}
 }
 
+// A clamped maximum needs room for its "+" and a rule separating it
+// from the previous tick. At six plot columns, "03.5d+" reads as one value.
+func TestRenderWeekly_SeparatesAxisLabels(t *testing.T) {
+	for _, tt := range []struct {
+		width int
+		max   time.Duration
+		want  string
+	}{
+		{26, dur(84), "─3.5d+"},
+		{28, dur(84), "0─3.5d+"},
+		{56, dur(240), "0─────60h───5d────────10d+"},
+		{62, dur(240), "0──────60h────5d─────7.5d─10d+"},
+	} {
+		f := flowWith("deploy", weekOf(2026, 39, 3, 1, 72, 300))
+		f.LeadAxis = core.LeadAxis{Max: tt.max, Clamped: true}
+		lines := plainLines(tui.RenderWeekly(core.View{Flows: []core.FlowView{f}}, "deploy", tt.width))
+		if got := strings.TrimSpace(lines[len(lines)-2]); got != tt.want {
+			t.Errorf("width %d: got axis %q, want %q", tt.width, got, tt.want)
+		}
+	}
+}
+
 // TestRenderWeekly_HeaderAlignsWithTheRows pins that "deploys" sits over the
 // column it names. They were computed from two different totals, so the label
 // hung one column past the counts.
